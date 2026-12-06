@@ -84,12 +84,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <button id="vr" disabled>VR: проверка…</button>
 </div>
 
-<script src="model1.js?v=4"></script>
-<script src="model2.js?v=4"></script>
-<script src="model3.js?v=4"></script>
-<script src="three.js?v=4"></script>
-<script src="env1.js?v=4"></script>
-<script src="env2.js?v=4"></script>
+<script src="model1.js?v=5"></script>
+<script src="model2.js?v=5"></script>
+<script src="model3.js?v=5"></script>
+<script src="three.js?v=5"></script>
+<script src="env1.js?v=5"></script>
+<script src="env2.js?v=5"></script>
 
 <script>
 (function(){
@@ -141,7 +141,7 @@ if(ENV && ENV.sky){
   var hedge = function(xa, za, xb, zb){ var L = Math.hypot(xb-xa, zb-za), n = Math.ceil(L/(HW*0.8)), ang = Math.atan2(-(zb-za), xb-xa);
     for(var i=0;i<n;i++){ var t = (i+0.5)/n; for(var o=-1;o<=1;o+=2){ var m = new THREE.Mesh(hg, hm), nx = -(zb-za)/L, nz = (xb-xa)/L;
       m.position.set(xa+(xb-xa)*t + nx*o*0.25, GY + HH/2 - 0.05, za+(zb-za)*t + nz*o*0.25); m.rotation.y = ang; if(o>0) m.scale.x = -1; scene.add(m); } } };
-  hedge(-9,-8.5,19,-8.5); hedge(-9,-8.5,-9,22.5); hedge(19,-8.5,19,22.5); hedge(-9,22.5,5.7,22.5); hedge(7.7,22.5,19,22.5);
+  hedge(-9,-8.5,19,-8.5); hedge(-9,-8.5,-9,22.5); hedge(19,-8.5,19,22.5); hedge(-9,22.5,2.3,22.5); hedge(4.3,22.5,19,22.5);
   var tT = etex(ENV.tree, false, true), tm = new THREE.MeshBasicMaterial({map:tT, alphaTest:0.5, side:THREE.DoubleSide}); tT.encoding = THREE.sRGBEncoding;
   [[-7,-7,1.4],[-3,-12,1.6],[14.5,-11.5,1.5],[17,-5,1.3],[-7,15,1.5],[17,16,1.4],[23,4,1.6],[-13.5,4,1.5]].forEach(function(p){
     var S = ENV.treeS*p[2], g = new THREE.PlaneGeometry(S, S);
@@ -176,7 +176,10 @@ scene.add(house, roofG, furnG, floor2G, labelG);
 
 /* ---------- plan (sheet 3): walls here are only for collisions and the minimap ---------- */
 var colliders = [];
+var MIRX = 10000;   /* AR «10х11 для 3Д» (06.12): the house is mirrored, x -> 10000 - x; coordinates below are the original ones */
 function wall(x0,y0,x1,y1,ops){
+  var t0 = x0; x0 = MIRX - x1; x1 = MIRX - t0;
+  if((x1-x0) > (y1-y0)) ops = ops.map(function(o){ return [MIRX-o[1], MIRX-o[0], o[2], o[3]]; });
   var ax = (x1-x0) > (y1-y0), s = ax?x0:y0, e = ax?x1:y1, cur = s;
   function piece(a,b){ if(b-a<1) return; var r = ax ? [a,y0,b,y1] : [x0,a,x1,b]; colliders.push([r[0]*M,r[1]*M,r[2]*M,r[3]*M]); }
   ops.slice().sort(function(p,q){return p[0]-q[0];}).forEach(function(o){ piece(cur,o[0]); if(o[2]>300) piece(o[0],o[1]); cur = o[1]; });
@@ -200,10 +203,10 @@ wall(4913,7748,9826,7922,[[5457,6257,0,2100],[7151,7951,0,2100]]);
 wall(4913,7922,5087,10826,[]); wall(6887,7922,7011,10826,[]);
 wall(174,10202,2174,10326,[]);
 wall(7011,9698,9826,9766,[[8000,8700,0,2050]]);                         /* sauna: glass wall of the steam room */
-colliders.push([6.672,6.723,8.895,6.773]);                                   /* middle rail of the stairs */
-[[3150,12100],[5725,12100],[7525,12100],[9775,12100]].forEach(function(p){ colliders.push([p[0]*M,p[1]*M,(p[0]+150)*M,(p[1]+150)*M]); });
+wall(6672,6723,8895,6773,[]);                                   /* middle rail of the stairs */
+[[4725,12100],[7325,12100],[9775,12100]].forEach(function(p){ wall(p[0],p[1],p[0]+150,p[1]+150,[]); });
 var CS = C1.slice();                                                     /* on the stairs (0.3..2.6 m): no headroom limit */
-colliders.push([8.2,6.773,9.826,7.748]);                                 /* floor 1: too low under the upper flight / landing */
+wall(8200,6773,9826,7748,[]);                                 /* floor 1: too low under the upper flight / landing */
 colliders = C2;
 wall(0,0,10000,174,[]); wall(0,174,174,12076,[]); wall(9826,174,10000,10826,[]); wall(2951,10826,10000,11000,[]);
 wall(2951,11000,3125,12076,[]); wall(0,12076,3125,12250,[]);
@@ -216,7 +219,7 @@ wall(174,7748,4913,7872,[[1941,2841,0,2100]]);
 wall(4913,7748,9826,7872,[[5197,6097,0,2100]]);
 wall(2951,7872,3075,10826,[]);
 wall(5087,3470,5680,3570,[]); wall(7030,3470,9826,3570,[]);           /* bedroom 2 | study zone */
-colliders.push([6.648,5.748,6.696,6.773]);                               /* railing at the stair opening */
+wall(6648,5748,6696,6773,[]);                               /* railing at the stair opening */
 colliders = C1;
 var F2 = 3.447, RS = F2/18;
 var ROOMS = [
@@ -231,7 +234,7 @@ var ROOMS = [
   {f:1, n:'Коридор',        a:'5,4',  r:[[3075,7872,4913,10826]]},
   {f:1, n:'Гардеробная',    a:'5,2',  r:[[5087,7922,6887,10826]]},
   {f:1, n:'Сауна',          a:'8,2',  r:[[7011,7922,9826,10826]]},
-  {f:1, n:'Крыльцо',        a:'8,6',  r:[[3125,11000,10000,12250]]},
+  {f:1, n:'Крыльцо',        a:'2,9',  r:[[3125,11000,5425,12250]]},
   {f:2, n:'Спальня 1',      a:'19',   r:[[174,174,4913,4174]]},
   {f:2, n:'Спальня 2',      a:'15,6', r:[[5087,174,9826,3470]]},
   {f:2, n:'Кабинетная зона', a:'10,2', r:[[5087,3570,9826,5624],[5680,3470,7030,3570]]},
@@ -240,6 +243,7 @@ var ROOMS = [
   {f:2, n:'Гостевая',       a:'11,7', r:[[174,7872,2951,12076]]},
   {f:2, n:'Спортзал',       a:'19,9', r:[[3075,7872,9826,10826]]}
 ];
+ROOMS.forEach(function(R){ R.r = R.r.map(function(q){ return [MIRX-q[2], q[1], MIRX-q[0], q[3]]; }); });
 ROOMS.forEach(function(rm){
   var q = rm.r[0], c = cv(512,176), g = c.getContext('2d');
   g.fillStyle = 'rgba(28,32,30,.82)'; g.fillRect(0,0,512,176);
@@ -251,7 +255,7 @@ ROOMS.forEach(function(rm){
 });
 
 /* ---------- state ---------- */
-var SIT = 0, mode = 'out', pos = {x:6.7, z:17.5}, gH = GY, PF = 1, yaw = 0, pitch = 0, floorNow = 0, labelsOn = true;
+var SIT = 0, mode = 'out', pos = {x:3.3, z:17.5}, gH = GY, PF = 1, yaw = 0, pitch = 0, floorNow = 0, labelsOn = true;
 var ORB = {out:{az:-0.75, el:0.3, d:22, t:new THREE.Vector3(5.0,3.0,6.0)}, top:{az:0.35, el:1.0, d:16, t:new THREE.Vector3(5.0,0,6.0)}};
 var keys = {}, stick = {x:0,y:0};
 function hitH(x,z,h){ var cs = h>2.6 ? C2 : (h>0.3 ? CS : C1); for(var i=0;i<cs.length;i++){ var c = cs[i]; if(x>c[0]-R && x<c[2]+R && z>c[1]-R && z<c[3]+R) return true; } return false; }
@@ -264,14 +268,16 @@ function stairH(x,z,ref){
   if(Y<6748) return Math.max(1,Math.min(9,Math.floor((X-6672)/247)+1))*RS;
   return ref>1.0 ? Math.max(10,Math.min(18,10+Math.floor((8895-X)/247)))*RS : null;
 }
-function groundAt(x,z,ref){
+function groundAt(x,z,ref){ return groundAt0(MIRX/1000 - x, z, ref); }
+function groundAt0(x,z,ref){
   var s = stairH(x,z,ref); if(s!==null) return s;
   if(ref>2.6) return F2;
   if(x>=-0.001 && x<=10.0 && z>=0 && z<=11.0) return 0;
   if(x>=-0.001 && x<=3.125 && z>11.0 && z<=12.25) return 0;
-  if(x>3.125 && x<=10.0 && z>11.0 && z<=12.25) return 0;
-  if(x>5.8 && x<7.6 && z>12.25 && z<=12.55) return -0.18;
-  if(x>5.8 && x<7.6 && z>12.55 && z<=12.85) return -0.37;
+  if(x>3.125 && x<=5.425 && z>11.0 && z<=12.25) return -0.07;          /* porch platform 2,9 m2 */
+  if(z>11.0 && z<=12.1 && x>5.425 && x<=5.715) return -0.19;
+  if(z>11.0 && z<=12.1 && x>5.715 && x<=6.005) return -0.31;
+  if(z>11.0 && z<=12.1 && x>6.005 && x<=6.295) return -0.43;
   if(z>0.7 && z<1.7 && x>-0.3 && x<0) return -0.18;
   if(z>0.7 && z<1.7 && x>-0.6 && x<=-0.3) return -0.37;
   return GY;
