@@ -84,13 +84,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <button id="vr" disabled>VR: проверка…</button>
 </div>
 
-<script src="model1.js?v=12"></script>
-<script src="model2.js?v=12"></script>
-<script src="model3.js?v=12"></script>
-<script src="three.js?v=12"></script>
-<script src="art.js?v=12"></script>
-<script src="env1.js?v=12"></script>
-<script src="env2.js?v=12"></script>
+<script src="model1.js?v=13"></script>
+<script src="model2.js?v=13"></script>
+<script src="model3.js?v=13"></script>
+<script src="three.js?v=13"></script>
+<script src="art.js?v=13"></script>
+<script src="env1.js?v=13"></script>
+<script src="env2.js?v=13"></script>
 
 <script>
 (function(){
@@ -219,7 +219,6 @@ wall(1701,6624,3151,6748,[]); wall(1701,6748,1825,7748,[]);
 wall(174,7748,4913,7872,[[1941,2841,0,2100]]);
 wall(4913,7748,9826,7872,[[5197,6097,0,2100]]);
 wall(2951,7872,3075,10826,[]);
-wall(5087,3470,5680,3570,[]); wall(7030,3470,9826,3570,[]);           /* bedroom 2 | study zone */
 wall(6648,5748,6696,6773,[]);                               /* railing at the stair opening */
 colliders = C1;
 var F2 = 3.447, RS = F2/18;
@@ -237,8 +236,7 @@ var ROOMS = [
   {f:1, n:'Сауна',          a:'8,2',  r:[[7011,7922,9826,10826]]},
   {f:1, n:'Крыльцо',        a:'2,9',  r:[[3125,11000,5425,12250]]},
   {f:2, n:'Спальня 1',      a:'19',   r:[[174,174,4913,4174]]},
-  {f:2, n:'Спальня 2',      a:'15,6', r:[[5087,174,9826,3470]]},
-  {f:2, n:'Кабинетная зона', a:'10,2', r:[[5087,3570,9826,5624],[5680,3470,7030,3570]]},
+  {f:2, n:'Спальня 2',      a:'25,8', r:[[5087,174,9826,5624]]},
   {f:2, n:'Ванная',         a:'8,6',  r:[[174,4298,3151,6624],[174,6624,1701,7748]]},
   {f:2, n:'Холл',           a:'10,6', r:[[3325,4298,4913,7748],[1825,6748,3325,7748],[4913,5748,6700,7748]]},
   {f:2, n:'Гостевая',       a:'11,7', r:[[174,7872,2951,12076]]},
@@ -312,9 +310,9 @@ ROOMS.forEach(function(rm){
     '    gl_FragColor = vec4(mix(b, light*k, wood), 1.0); return; }',
     /* light neutral surfaces (walls, ceilings): remove dirty colour blotches, lift the darker tones */
     '  float mx = max(b.r, max(b.g, b.b)), mn = min(b.r, min(b.g, b.b)), lum = dot(b, vec3(0.2126,0.7152,0.0722));',
-    '  float neutral = (1.0 - smoothstep(0.10, 0.20, (mx - mn)/(mx + 0.001))) * smoothstep(0.18, 0.32, lum);',
-    '  vec3 clean = vec3(1.0, 0.985, 0.955) * pow(lum, 0.72);',
-    '  gl_FragColor = vec4(mix(b, clean, neutral*0.85), 1.0);',
+    '  float neutral = (1.0 - smoothstep(0.24, 0.36, (mx - mn)/(mx + 0.001))) * smoothstep(0.06, 0.16, lum);',
+    '  vec3 clean = vec3(1.0, 0.985, 0.955) * min(1.0, pow(lum, 0.55)*1.02);',
+    '  gl_FragColor = vec4(mix(b, clean, neutral*0.9*inside), 1.0);',
     '}'].join('\n');
   function shade(m){ if(!m || !m.material || !m.material.map) return;
     var t = m.material.map, w = (t.image && t.image.width) || 2048;
