@@ -264,9 +264,9 @@ ROOMS.forEach(function(rm){
     '    gl_FragColor = vec4(mix(b, light*k, wood), 1.0); return; }',
     /* light neutral surfaces (walls, ceilings): remove dirty colour blotches, lift the darker tones */
     '  float mx = max(b.r, max(b.g, b.b)), mn = min(b.r, min(b.g, b.b)), lum = dot(b, vec3(0.2126,0.7152,0.0722));',
-    '  float neutral = (1.0 - smoothstep(0.10, 0.20, (mx - mn)/(mx + 0.001))) * smoothstep(0.18, 0.32, lum);',
-    '  vec3 clean = vec3(1.0, 0.985, 0.955) * pow(lum, 0.72);',
-    '  gl_FragColor = vec4(mix(b, clean, neutral*0.85), 1.0);',
+    '  float neutral = (1.0 - smoothstep(0.24, 0.36, (mx - mn)/(mx + 0.001))) * smoothstep(0.06, 0.16, lum);',
+    '  vec3 clean = vec3(1.0, 0.985, 0.955) * min(1.0, pow(lum, 0.55)*1.02);',
+    '  gl_FragColor = vec4(mix(b, clean, neutral*0.9), 1.0);',
     '}'].join('\n');
   function shade(m){ if(!m || !m.material || !m.material.map) return;
     var t = m.material.map, w = (t.image && t.image.width) || 2048;
