@@ -265,10 +265,10 @@ ROOMS.forEach(function(rm){
   function face(m, ax, sgn){ var s = MXv && !ax ? -sgn : sgn; m.rotation.y = ax ? (sgn>0 ? 0 : Math.PI) : (s>0 ? Math.PI/2 : -Math.PI/2); }
   A.items.forEach(function(it){
     var w = (it.u1-it.u0)*M, h = (it.z1-it.z0)*M, uc = (it.u0+it.u1)/2, zc = (it.z0+it.z1)/2*M;
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tx(it.img), color:new THREE.Color(0.86,0.85,0.83)}));
-    if(it.ax) m.position.set(X(uc), zc, it.v*M); else m.position.set(X(it.v), zc, uc*M);
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tx(it.img), color:new THREE.Color(0.86,0.85,0.83), polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4}));
+    var vv = it.v + it.sgn*5; if(it.ax) m.position.set(X(uc), zc, vv*M); else m.position.set(X(vv), zc, uc*M);
     face(m, it.ax, it.sgn); (it.f==2 ? F2G : furnG).add(m); });
-  var tm = new THREE.MeshBasicMaterial({color:new THREE.Color('#f6f3ee').convertSRGBToLinear(), transparent:true, opacity:0.5, depthWrite:false, side:THREE.DoubleSide});
+  var tm = new THREE.MeshBasicMaterial({color:new THREE.Color('#f6f3ee').convertSRGBToLinear(), transparent:true, opacity:0.6, depthWrite:false, side:THREE.DoubleSide});
   A.tulle.forEach(function(t){
     var L = (t.b-t.a)*M, h = (t.z1-t.z0)*M, n = Math.max(8, Math.round(L/0.04)), g = new THREE.PlaneGeometry(L, h, n, 1), p = g.attributes.position;
     for(var i=0;i<p.count;i++){ var u = (p.getX(i)+L/2)/L*n; p.setZ(i, 0.018*Math.sin(u*2*Math.PI/3)); }
