@@ -84,12 +84,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <button id="vr" disabled>VR: проверка…</button>
 </div>
 
-<script src="model1.js?v=9"></script>
-<script src="model2.js?v=9"></script>
-<script src="model3.js?v=9"></script>
-<script src="three.js?v=9"></script>
-<script src="env1.js?v=9"></script>
-<script src="env2.js?v=9"></script>
+<script src="model1.js?v=10"></script>
+<script src="model2.js?v=10"></script>
+<script src="model3.js?v=10"></script>
+<script src="three.js?v=10"></script>
+<script src="art.js?v=10"></script>
+<script src="env1.js?v=10"></script>
+<script src="env2.js?v=10"></script>
 
 <script>
 (function(){
@@ -254,6 +255,27 @@ ROOMS.forEach(function(rm){
   s.userData.f = rm.f; s.position.set((q[0]+q[2])/2*M, 2.15, (q[1]+q[3])/2*M); labelG.add(s);
 });
 
+/* ---------- pictures (sharp canvases) + sheer tulle: list in window.ART (art.js) ---------- */
+(function(){ var A = window.ART; if(!A) return;
+  var MXv = (typeof MIRX!=='undefined') ? MIRX : 0;
+  function X(x){ return MXv ? (MXv - x)*M : x*M; }
+  var F2G = (typeof floor2G!=='undefined') ? floor2G : furnG, T = {};
+  function tx(n){ if(T[n]) return T[n]; var t = new THREE.Texture(), im = new Image(); t.encoding = THREE.sRGBEncoding; t.anisotropy = ANISO;
+    im.onload = function(){ t.image = im; t.needsUpdate = true; }; im.src = A.img[n]; return T[n] = t; }
+  function face(m, ax, sgn){ var s = MXv && !ax ? -sgn : sgn; m.rotation.y = ax ? (sgn>0 ? 0 : Math.PI) : (s>0 ? Math.PI/2 : -Math.PI/2); }
+  A.items.forEach(function(it){
+    var w = (it.u1-it.u0)*M, h = (it.z1-it.z0)*M, uc = (it.u0+it.u1)/2, zc = (it.z0+it.z1)/2*M;
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tx(it.img), color:new THREE.Color(0.86,0.85,0.83)}));
+    if(it.ax) m.position.set(X(uc), zc, it.v*M); else m.position.set(X(it.v), zc, uc*M);
+    face(m, it.ax, it.sgn); (it.f==2 ? F2G : furnG).add(m); });
+  var tm = new THREE.MeshBasicMaterial({color:new THREE.Color('#f6f3ee').convertSRGBToLinear(), transparent:true, opacity:0.5, depthWrite:false, side:THREE.DoubleSide});
+  A.tulle.forEach(function(t){
+    var L = (t.b-t.a)*M, h = (t.z1-t.z0)*M, n = Math.max(8, Math.round(L/0.04)), g = new THREE.PlaneGeometry(L, h, n, 1), p = g.attributes.position;
+    for(var i=0;i<p.count;i++){ var u = (p.getX(i)+L/2)/L*n; p.setZ(i, 0.018*Math.sin(u*2*Math.PI/3)); }
+    var m = new THREE.Mesh(g, tm); m.renderOrder = 3; var uc = (t.a+t.b)/2, zc = (t.z0+t.z1)/2*M;
+    if(t.ax) m.position.set(X(uc), zc, t.v*M); else m.position.set(X(t.v), zc, uc*M);
+    face(m, t.ax, t.sgn); (t.f==2 ? F2G : furnG).add(m); });
+})();
 /* ---------- state ---------- */
 var SIT = 0, mode = 'out', pos = {x:3.3, z:17.5}, gH = GY, PF = 1, yaw = 0, pitch = 0, floorNow = 0, labelsOn = true;
 var ORB = {out:{az:-0.75, el:0.3, d:22, t:new THREE.Vector3(5.0,3.0,6.0)}, top:{az:0.35, el:1.0, d:16, t:new THREE.Vector3(5.0,0,6.0)}};
