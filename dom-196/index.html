@@ -84,13 +84,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <button id="vr" disabled>VR: проверка…</button>
 </div>
 
-<script src="model1.js?v=11"></script>
-<script src="model2.js?v=11"></script>
-<script src="model3.js?v=11"></script>
-<script src="three.js?v=11"></script>
-<script src="art.js?v=11"></script>
-<script src="env1.js?v=11"></script>
-<script src="env2.js?v=11"></script>
+<script src="model1.js?v=12"></script>
+<script src="model2.js?v=12"></script>
+<script src="model3.js?v=12"></script>
+<script src="three.js?v=12"></script>
+<script src="art.js?v=12"></script>
+<script src="env1.js?v=12"></script>
+<script src="env2.js?v=12"></script>
 
 <script>
 (function(){
@@ -276,37 +276,53 @@ ROOMS.forEach(function(rm){
     if(t.ax) m.position.set(X(uc), zc, t.v*M); else m.position.set(X(t.v), zc, uc*M);
     face(m, t.ax, t.sgn); (t.f==2 ? F2G : furnG).add(m); });
 })();
-/* ---------- sharp oak planks: the baked floor keeps the light, the plank pattern (same as in Blender) is drawn at full resolution ---------- */
+/* ---------- sharp oak planks + clean light walls (shader on the baked shell / floor) ---------- */
 (function(){
   var LV = [0]; if(typeof F2!=='undefined') LV.push(F2);
   var x0=1e9, z0=1e9, x1=-1e9, z1=-1e9;
   ROOMS.forEach(function(rm){ if(/рыльц|еррас|авес/i.test(rm.n)) return; rm.r.forEach(function(q){ x0=Math.min(x0,q[0]*M); z0=Math.min(z0,q[1]*M); x1=Math.max(x1,q[2]*M); z1=Math.max(z1,q[3]*M); }); });
   var FS = [
-    'precision highp float; uniform sampler2D baked; uniform vec4 R; uniform vec2 L; varying vec3 vW; varying vec2 vUv;',
+    'precision highp float; uniform sampler2D baked; uniform vec4 R; uniform vec2 L; uniform float TS; varying vec3 vW; varying vec2 vUv;',
     'float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }',
     'float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);',
     '  return mix(mix(h1(i), h1(i+vec2(1.0,0.0)), f.x), mix(h1(i+vec2(0.0,1.0)), h1(i+vec2(1.0,1.0)), f.x), f.y); }',
+    'float isWood(vec3 c){ return smoothstep(1.22, 1.38, c.r/(c.b + 0.02)); }',
     'void main(){',
     '  vec3 b = texture2D(baked, vUv).rgb;',
     '  float lv = min(abs(vW.y - L.x), abs(vW.y - L.y));',
     '  float inside = step(R.x, vW.x)*step(vW.x, R.z)*step(R.y, vW.z)*step(vW.z, R.w);',
-    '  float wood = smoothstep(1.22, 1.38, b.r/(b.b + 0.02)) * (1.0 - step(0.006, lv)) * inside;',
-    '  if(wood < 0.01){ gl_FragColor = vec4(b, 1.0); return; }',
-    '  vec2 d = vec2(1.0/2048.0);',
-    '  vec3 bl = (texture2D(baked, vUv + vec2(d.x,0.0)).rgb + texture2D(baked, vUv - vec2(d.x,0.0)).rgb + texture2D(baked, vUv + vec2(0.0,d.y)).rgb + texture2D(baked, vUv - vec2(0.0,d.y)).rgb)*0.25;',
-    '  vec3 s = b + 1.6*(b - bl);',
-    '  vec2 p = vec2(vW.x, -vW.z);',
-    '  float g = vn(vec2(p.x*7.0, p.y*170.0))*0.6 + vn(vec2(p.x*2.0, p.y*60.0))*0.4;',
-    '  s *= 1.0 - 0.12*smoothstep(0.4, 0.95, g) + 0.03;',
-    '  gl_FragColor = vec4(mix(b, clamp(s, 0.0, 1.0), wood), 1.0);',
+    '  float wood = isWood(b) * (1.0 - step(0.006, lv)) * inside;',
+    '  if(wood > 0.01){',
+    /* light only: blur the baked floor over ~1 plank so its own (blurry) seams disappear; wood-coloured taps only */
+    '    vec3 acc = b; float wsum = 1.0;',
+    '    for(int i=0;i<12;i++){ float a = float(i)*0.5236; float r = (i<6 ? 6.0 : 13.0)*TS;',
+    '      vec3 t = texture2D(baked, vUv + r*vec2(cos(a), sin(a))).rgb; float w = isWood(t); acc += t*w; wsum += w; }',
+    '    vec3 light = acc/wsum;',
+    '    vec2 p = vec2(vW.x, vW.z); float BW = 1.4, RH = 0.18;',
+    '    float row = floor(p.y/RH); float off = fract(row*0.37)*BW;',
+    '    float bn = floor((p.x + off)/BW); float x = p.x + off - BW*bn, y = p.y - RH*row;',
+    '    float md = min(min(x, y), min(BW - x, RH - y));',
+    '    float fw = max(fwidth(p.x), fwidth(p.y));',
+    '    float seam = (1.0 - smoothstep(0.0015, 0.0015 + 1.5*fw, md)) * (1.0 - smoothstep(0.004, 0.02, fw));',
+    '    float t = h1(vec2(row, bn));',
+    '    float det = 1.0 - smoothstep(0.002, 0.008, fw);',
+    '    float g = vn(vec2(p.x*6.0 + t*17.0, p.y*120.0))*0.6 + vn(vec2(p.x*1.5 + t*5.0, p.y*40.0))*0.4;',
+    '    float k = 1.0 + 0.10*(t - 0.5) - 0.10*smoothstep(0.45, 0.95, g)*det + 0.03;',
+    '    k = mix(k, 0.62, seam*0.8);',
+    '    gl_FragColor = vec4(mix(b, light*k, wood), 1.0); return; }',
+    /* light neutral surfaces (walls, ceilings): remove dirty colour blotches, lift the darker tones */
+    '  float mx = max(b.r, max(b.g, b.b)), mn = min(b.r, min(b.g, b.b)), lum = dot(b, vec3(0.2126,0.7152,0.0722));',
+    '  float neutral = (1.0 - smoothstep(0.10, 0.20, (mx - mn)/(mx + 0.001))) * smoothstep(0.18, 0.32, lum);',
+    '  vec3 clean = vec3(1.0, 0.985, 0.955) * pow(lum, 0.72);',
+    '  gl_FragColor = vec4(mix(b, clean, neutral*0.85), 1.0);',
     '}'].join('\n');
-  function woodify(m){ if(!m || !m.material || !m.material.map) return;
-    var t = m.material.map;
-    m.material = new THREE.ShaderMaterial({uniforms:{baked:{value:t}, R:{value:new THREE.Vector4(x0-0.05, z0-0.05, x1+0.05, z1+0.05)}, L:{value:new THREE.Vector2(LV[0], LV.length>1 ? LV[1] : -99)}},
+  function shade(m){ if(!m || !m.material || !m.material.map) return;
+    var t = m.material.map, w = (t.image && t.image.width) || 2048;
+    m.material = new THREE.ShaderMaterial({uniforms:{baked:{value:t}, TS:{value:1/2048}, R:{value:new THREE.Vector4(x0-0.05, z0-0.05, x1+0.05, z1+0.05)}, L:{value:new THREE.Vector2(LV[0], LV.length>1 ? LV[1] : -99)}},
       vertexShader:'varying vec3 vW; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
       fragmentShader:FS}); m.material.extensions = {derivatives:true}; }
-  woodify(house.children[1]);
-  if(typeof floor2G!=='undefined') floor2G.children.forEach(woodify);
+  shade(house.children[0]); shade(house.children[1]);
+  if(typeof floor2G!=='undefined' && floor2G.children[0]) shade(floor2G.children[0]);
 })();
 /* ---------- state ---------- */
 var SIT = 0, mode = 'out', pos = {x:3.3, z:17.5}, gH = GY, PF = 1, yaw = 0, pitch = 0, floorNow = 0, labelsOn = true;
