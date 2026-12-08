@@ -231,6 +231,38 @@ ROOMS.forEach(function(rm){
   s.position.set((q[0]+q[2])/2*M, 2.15, (q[1]+q[3])/2*M); labelG.add(s);
 });
 
+/* ---------- sharp oak planks: the baked floor keeps the light, the plank pattern (same as in Blender) is drawn at full resolution ---------- */
+(function(){
+  var LV = [0]; if(typeof F2!=='undefined') LV.push(F2);
+  var x0=1e9, z0=1e9, x1=-1e9, z1=-1e9;
+  ROOMS.forEach(function(rm){ if(/рыльц|еррас|авес/i.test(rm.n)) return; rm.r.forEach(function(q){ x0=Math.min(x0,q[0]*M); z0=Math.min(z0,q[1]*M); x1=Math.max(x1,q[2]*M); z1=Math.max(z1,q[3]*M); }); });
+  var FS = [
+    'precision highp float; uniform sampler2D baked; uniform vec4 R; uniform vec2 L; varying vec3 vW; varying vec2 vUv;',
+    'float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }',
+    'float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);',
+    '  return mix(mix(h1(i), h1(i+vec2(1.0,0.0)), f.x), mix(h1(i+vec2(0.0,1.0)), h1(i+vec2(1.0,1.0)), f.x), f.y); }',
+    'void main(){',
+    '  vec3 b = texture2D(baked, vUv).rgb;',
+    '  float lv = min(abs(vW.y - L.x), abs(vW.y - L.y));',
+    '  float inside = step(R.x, vW.x)*step(vW.x, R.z)*step(R.y, vW.z)*step(vW.z, R.w);',
+    '  float wood = smoothstep(1.22, 1.38, b.r/(b.b + 0.02)) * (1.0 - step(0.006, lv)) * inside;',
+    '  if(wood < 0.01){ gl_FragColor = vec4(b, 1.0); return; }',
+    '  vec2 d = vec2(1.0/2048.0);',
+    '  vec3 bl = (texture2D(baked, vUv + vec2(d.x,0.0)).rgb + texture2D(baked, vUv - vec2(d.x,0.0)).rgb + texture2D(baked, vUv + vec2(0.0,d.y)).rgb + texture2D(baked, vUv - vec2(0.0,d.y)).rgb)*0.25;',
+    '  vec3 s = b + 1.6*(b - bl);',
+    '  vec2 p = vec2(vW.x, -vW.z);',
+    '  float g = vn(vec2(p.x*7.0, p.y*170.0))*0.6 + vn(vec2(p.x*2.0, p.y*60.0))*0.4;',
+    '  s *= 1.0 - 0.12*smoothstep(0.4, 0.95, g) + 0.03;',
+    '  gl_FragColor = vec4(mix(b, clamp(s, 0.0, 1.0), wood), 1.0);',
+    '}'].join('\n');
+  function woodify(m){ if(!m || !m.material || !m.material.map) return;
+    var t = m.material.map;
+    m.material = new THREE.ShaderMaterial({uniforms:{baked:{value:t}, R:{value:new THREE.Vector4(x0-0.05, z0-0.05, x1+0.05, z1+0.05)}, L:{value:new THREE.Vector2(LV[0], LV.length>1 ? LV[1] : -99)}},
+      vertexShader:'varying vec3 vW; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader:FS}); m.material.extensions = {derivatives:true}; }
+  woodify(house.children[1]);
+  if(typeof floor2G!=='undefined') floor2G.children.forEach(woodify);
+})();
 /* ---------- state ---------- */
 var SIT = 0, mode = 'out', pos = {x:4.45, z:10.6}, yaw = 0, pitch = 0, floorNow = 0, labelsOn = true;
 var ORB = {out:{az:0.55, el:0.3, d:17, t:new THREE.Vector3(5.75,1.2,3.6)}, top:{az:0.35, el:1.0, d:12.5, t:new THREE.Vector3(5.75,0,3.7)}};
