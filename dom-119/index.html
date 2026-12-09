@@ -85,12 +85,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <button id="vr" disabled>VR: проверка…</button>
 </div>
 
-<script src="model1.js?v=1"></script>
-<script src="model2.js?v=1"></script>
-<script src="three.js?v=1"></script>
-<script src="art.js?v=1"></script>
-<script src="env1.js?v=1"></script>
-<script src="env2.js?v=1"></script>
+<script src="model1.js?v=2"></script>
+<script src="model2.js?v=2"></script>
+<script src="three.js?v=2"></script>
+<script src="art.js?v=2"></script>
+<script src="env1.js?v=2"></script>
+<script src="env2.js?v=2"></script>
 
 <script>
 (function(){
@@ -203,7 +203,7 @@ function wall(x0,y0,x1,y1,ops){
   ops.slice().sort(function(p,q){return p[0]-q[0];}).forEach(function(o){ piece(cur,o[0]); if(o[2]>300) piece(o[0],o[1]); cur = o[1]; });
   piece(cur,e);
 }
-wall(0,0,13000,174,[[5469,6369,0,2100],[7532,8432,0,2100]]);
+wall(0,0,13000,174,[[4569,6369,0,2100],[6632,8432,0,2100]]);
 wall(0,10026,13000,10200,[[3212,4212,0,2100]]);
 wall(0,174,174,10026,[]); wall(12826,174,13000,10026,[]);
 wall(174,4124,4024,4219,[[3034,3934,0,2100]]);
