@@ -80,16 +80,17 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   </div>
   <button id="t-lab" aria-pressed="true">Подписи</button>
   <button id="t-sit" aria-pressed="false">Сидя</button>
+  <button id="t-fov" aria-pressed="true">Угол: широкий</button>
   <button id="t-q" aria-pressed="true">Качество: высокое</button>
   <button id="vr" disabled>VR: проверка…</button>
 </div>
 
-<script src="model1.js?v=1"></script>
-<script src="model2.js?v=1"></script>
-<script src="three.js?v=1"></script>
-<script src="art.js?v=1"></script>
-<script src="env1.js?v=1"></script>
-<script src="env2.js?v=1"></script>
+<script src="model1.js?v=3"></script>
+<script src="model2.js?v=3"></script>
+<script src="three.js?v=3"></script>
+<script src="art.js?v=3"></script>
+<script src="env1.js?v=3"></script>
+<script src="env2.js?v=3"></script>
 
 <script>
 (function(){
@@ -202,7 +203,7 @@ function wall(x0,y0,x1,y1,ops){
   ops.slice().sort(function(p,q){return p[0]-q[0];}).forEach(function(o){ piece(cur,o[0]); if(o[2]>300) piece(o[0],o[1]); cur = o[1]; });
   piece(cur,e);
 }
-[[100,7410,400,8440],[100,5710,400,7410],[100,3860,400,5710],[100,2140,400,3860],[100,210,400,2140],[400,210,2250,510],[2250,210,2880,510],[2880,210,4100,510],[4100,210,6380,510],[6380,210,7080,510],[100,8140,7280,8440],[7280,7180,8470,7480],[9380,7180,11120,7480],[7280,7180,7470,8440],[10820,1620,11120,7480],[7080,1320,7970,1620],[7970,1320,8600,1620],[9280,1320,11120,1620],[7080,210,7240,1620],[7240,140,11120,200],[7240,200,7250,270],[10820,140,11120,1320],[400,4580,1700,4820],[1700,4700,5830,4820],[6600,4700,6960,4820],[6960,210,7080,4820],[7080,4700,7940,4820],[8720,4700,10820,4820],[4600,5800,4720,8140],[4600,4820,4720,5000],[4720,5960,5570,6040],[6170,5960,7280,6040],[7280,5960,7470,7180],[8730,5270,10820,5390],[9510,6230,9630,7180],[9510,5390,9630,5650],[9630,6910,10820,7030]].forEach(function(q){ colliders.push([q[0]*M,q[1]*M,q[2]*M,q[3]*M]); });
+[[100,7410,400,8440],[100,5710,400,7410],[100,3860,400,5710],[100,2140,400,3860],[100,210,400,2140],[400,210,2250,510],[2250,210,2880,510],[2880,210,4100,510],[4100,210,6380,510],[6380,210,7080,510],[100,8140,7280,8440],[7280,7180,8470,7480],[9380,7180,11120,7480],[7280,7180,7470,8440],[10820,1620,11120,7480],[7080,1320,7970,1620],[7970,1320,8600,1620],[9400,1320,11120,1620],[7080,210,7240,1620],[7240,140,11120,200],[7240,200,7250,270],[10820,140,11120,1320],[400,4580,1700,4820],[1700,4700,5800,4820],[6600,4700,6960,4820],[6960,210,7080,4820],[7080,4700,7920,4820],[8720,4700,10820,4820],[4600,5800,4720,8140],[4600,4820,4720,5000],[4720,5960,5470,6040],[6270,5960,7280,6040],[7280,5960,7470,7180],[8730,5270,10820,5390],[9510,6350,9630,7180],[9510,5390,9630,5550],[9630,6910,10820,7030]].forEach(function(q){ colliders.push([q[0]*M,q[1]*M,q[2]*M,q[3]*M]); });
 var ROOMS = [
   {n:'Большая комната', a:'27,4', r:[[400,510,6960,4700]]},
   {n:'Маленькая комната', a:'13,9', r:[[400,4820,4600,8140]]},
@@ -406,6 +407,53 @@ vrBtn.onclick = function(){
   }).catch(function(){ vrOff('Не удалось запустить VR'); });
 };
 
+
+/* ---------- wide angle (Panini projection from a cube map) ---------- */
+var FOVM = 1, FOVL = ['обычный','широкий','максимальный'], FOVK = [null,[1.25,1.75],[1.5,2.2]];
+try { var _f = localStorage.getItem('apel_fov'); if(_f!==null) FOVM = +_f; } catch(e){}
+var wideRT = null, cubeCam = null, wideScene = new THREE.Scene(), wideCam = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+var wideMat = new THREE.ShaderMaterial({ uniforms:{ env:{value:null}, rot:{value:new THREE.Matrix3()}, ext:{value:new THREE.Vector2(1,1)} },
+  vertexShader:'varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy,0.,1.); }',
+  fragmentShader:[
+   'uniform samplerCube env; uniform mat3 rot; uniform vec2 ext; varying vec2 vP;',
+   'void main(){ vec2 q = vP*ext;',
+   '  float k = q.x*q.x/4.;',                         /* Panini d=1, inverse */
+   '  float dsc = k*k - (k+1.)*(k-1.);',
+   '  float cl = (-k + sqrt(max(dsc,0.)))/(k+1.);',
+   '  float S = 2./(1.+cl);',
+   '  float lon = atan(q.x, S*cl);',
+   '  vec3 d = normalize(vec3(sin(lon), q.y/S, -cos(lon)));',
+   '  gl_FragColor = textureCube(env, rot*d); }'].join('\n'),
+  depthTest:false, depthWrite:false });
+wideScene.add(new THREE.Mesh(new THREE.PlaneBufferGeometry(2,2), wideMat));
+function wideSetup(){
+  var n = HI ? 1536 : 768;
+  if(wideRT && wideRT.width===n) return;
+  if(wideRT) wideRT.dispose();
+  wideRT = new THREE.WebGLCubeRenderTarget(n, {generateMipmaps:false, minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter});
+  wideRT.texture.encoding = renderer.outputEncoding;
+  if(cubeCam) scene.remove(cubeCam);
+  cubeCam = new THREE.CubeCamera(0.05, 900, wideRT); scene.add(cubeCam);
+  wideMat.uniforms.env.value = wideRT.texture;
+}
+function wideRender(){
+  if(!FOVM || mode!=='walk' || renderer.xr.isPresenting) return false;
+  wideSetup();
+  rig.updateMatrixWorld(true);
+  var wp = new THREE.Vector3(); camera.getWorldPosition(wp); cubeCam.position.copy(wp); cubeCam.updateMatrixWorld(true);
+  var c = renderer.domElement, a = c.width/Math.max(1,c.height), L = FOVK[FOVM];
+  var kk = Math.min(L[0], L[1]/a);                     /* fit both vertical and horizontal limits */
+  wideMat.uniforms.ext.value.set(kk*a, kk);
+  wideMat.uniforms.rot.value.setFromMatrix4(camera.matrixWorld);
+  cubeCam.update(renderer, scene);
+  renderer.setRenderTarget(null); renderer.render(wideScene, wideCam);
+  return true;
+}
+function fovSet(m){ FOVM = m; var b = $('t-fov'); b.textContent = 'Угол: '+FOVL[m]; b.setAttribute('aria-pressed', m>0);
+  try { localStorage.setItem('apel_fov', m); } catch(e){} }
+$('t-fov').onclick = function(){ fovSet((FOVM+1)%3); };
+fovSet(FOVM);
+
 /* ---------- loop ---------- */
 function resize(){ var w = innerWidth, h = innerHeight; if(renderer.xr.isPresenting) return;
   renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
@@ -433,7 +481,7 @@ renderer.setAnimationLoop(function(now){
     $('room').innerHTML = mode==='out' ? 'Вид снаружи' : mode==='top' ? 'План, крыша снята' : rm ? rm.n+' <b>'+rm.a+' м²</b>' : 'Снаружи дома';
     drawMap();
   }
-  renderer.render(scene,camera);
+  if(!wideRender()) renderer.render(scene,camera);
 });
 quality(HI); setMode('out');
 })();
