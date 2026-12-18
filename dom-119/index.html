@@ -333,7 +333,7 @@ var embeddedTour = window.self !== window.top;
 var tipTimer;
 if (embeddedTour) {
   document.body.classList.add('embedded');
-  ['t-sit','t-q','vr'].forEach(function(id){ $(id).hidden = true; });
+  ['t-sit','t-q','t-fov','vr'].forEach(function(id){ $(id).hidden = true; });
   $('view').addEventListener('pointerdown',function(){ $('hint').hidden = true; });
 }
 function setMode(m){
