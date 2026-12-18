@@ -57,6 +57,19 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .hint{bottom:auto;top:calc(122px + env(safe-area-inset-top,0px))}
   button{padding:8px 10px}
 }
+
+/* Compact controls for the embedded website viewer. */
+.embedded .bar{padding:5px;gap:4px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 12px);box-sizing:border-box}
+.embedded .bar button{min-height:40px}
+.embedded .hint{bottom:calc(70px + env(safe-area-inset-bottom,0px));top:auto;width:max-content;max-width:calc(100vw - 42px);pointer-events:none}
+@media(max-width:760px),(max-height:500px){
+ .embedded .plate{top:8px;left:8px;padding:6px 9px;max-width:calc(100vw - 158px)}
+ .embedded .plate h1,.embedded .plate .dims{display:none}
+ .embedded .plate .room{margin:0;padding:0;border:0;font-size:12px}
+ .embedded #map{width:116px;height:86px;right:8px;top:8px}
+ .embedded:not(.plan-mode) #map{visibility:hidden}
+}
+@media(max-width:440px){.embedded .bar button{padding:7px clamp(3px,1.65vw,7px);font-size:clamp(11px,3.4vw,13px)}}
 </style>
 
 <canvas id="view" aria-label="3D-модель дома"></canvas>
@@ -340,6 +353,13 @@ function roomAt(x,z,f){ f = f || (gH>1.5 ? 2 : 1);
   return null;
 }
 function shade(){}
+var embeddedTour = window.self !== window.top;
+var tipTimer;
+if (embeddedTour) {
+  document.body.classList.add('embedded');
+  ['t-sit','t-q','vr'].forEach(function(id){ $(id).hidden = true; });
+  $('view').addEventListener('pointerdown',function(){ $('hint').hidden = true; });
+}
 function setMode(m){
   mode = m; roofG.visible = (m!=='top'); labelG.visible = labelsOn && m==='top';
   floor2G.visible = !(m==='top' && PF===1); flB.hidden = (m!=='top'); ORB.top.t.y = PF===2 ? F2 : 0;
@@ -348,6 +368,15 @@ function setMode(m){
   $('hint').textContent = m!=='walk'
     ? 'Тяните, чтобы повернуть модель, колесо — приблизить. Нажмите на план, чтобы встать в эту точку.'
     : (matchMedia('(pointer:coarse)').matches ? 'Левая половина экрана — идти, правая — осматриваться.' : 'WASD или стрелки — идти, мышь с зажатой кнопкой — осматриваться.');
+  if (embeddedTour) {
+    document.body.classList.toggle('plan-mode',m==='top');
+    var tip = $('hint');
+    if(m==='out') tip.textContent='Потяните, чтобы повернуть дом';
+    if(m==='top') tip.textContent='Нажмите на мини-план, чтобы войти в комнату';
+    tip.hidden=false;
+    clearTimeout(tipTimer);
+    tipTimer=setTimeout(function(){tip.hidden=true;},4000);
+  }
   shade();
 }
 var flB = document.createElement('button'); flB.id = 't-fl'; flB.textContent = '1 этаж'; flB.setAttribute('aria-pressed','true'); $('t-lab').parentNode.insertBefore(flB, $('t-lab'));
